@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Sorting Hat | Hogwarts House Quiz</title>
+  <style>
+    /* CSS controls the appearance, colors, spacing, and layout. */
+    :root { --gold:#e7c47c; --cream:#fff5db; --muted:#c0b7a7; --panel:#15202eea; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; font-family:Georgia, 'Times New Roman', serif; color:var(--cream);
+      background: radial-gradient(circle at 50% 0%,#374159 0%,#131d2c 38%,#080d17 88%); display:grid; place-items:center; padding:26px 16px; }
+    body::before { content:""; position:fixed; inset:0; pointer-events:none; opacity:.38; background-image:radial-gradient(#ffe9af 1px,transparent 1px); background-size:47px 47px; mask-image:linear-gradient(to bottom,black,transparent 92%); }
+    .card { position:relative; z-index:1; width:min(100%,740px); padding:42px 45px 35px; background:var(--panel);
+      border:1px solid #a28d65a0; border-radius:20px; box-shadow:0 16px 70px #0009; text-align:center; }
+    .crest { font-size:55px; line-height:1; margin-bottom:10px; }
+    .eyebrow { font:700 12px Arial,sans-serif; letter-spacing:4px; text-transform:uppercase; color:var(--gold); }
+    h1 { font-size:clamp(32px,6vw,53px); line-height:1.1; margin:16px 0 10px; font-weight:normal; }
+    p { color:var(--muted); font-size:17px; line-height:1.65; }
+    .gold { color:var(--gold); }
+    .divider { height:1px; background:linear-gradient(90deg,transparent,#baa06c,transparent); margin:28px 0; }
+    button { font:inherit; cursor:pointer; }
+    .primary { margin-top:15px; border:1px solid #f9db95; border-radius:8px; color:#1b2130; background:linear-gradient(180deg,#f3d995,#cba766); padding:15px 30px; font-weight:bold; font-size:17px; }
+    .primary:hover { filter:brightness(1.13); }
+    .secondary { border:1px solid #7a8491; border-radius:8px; color:var(--cream); background:#202d3e; padding:11px 18px; }
+    .secondary:hover,.secondary:focus-visible { border-color:var(--gold); background:#35465c; }
+    .secondary:disabled { cursor:not-allowed; opacity:.4; }
+    .topline { display:flex; justify-content:space-between; gap:12px; color:var(--gold); font:12px Arial,sans-serif; letter-spacing:1px; text-transform:uppercase; }
+    .track { background:#2e3745; border-radius:50px; height:7px; margin:14px 0 35px; overflow:hidden; }
+    .fill { height:100%; background:linear-gradient(90deg,#a77838,#ffe4a1); width:0; transition:width .25s; }
+    h2 { font-weight:normal; font-size:clamp(23px,4vw,32px); line-height:1.32; margin:10px 0 26px; }
+    .choices { display:grid; gap:11px; }
+    .choice { background:#202d3e; text-align:left; border:1px solid #4d5866; color:var(--cream); border-radius:9px; padding:17px 20px; font-size:16px; transition:background .15s,border-color .15s,transform .15s; }
+    .choice:hover,.choice:focus-visible { background:#35465c; border-color:var(--gold); transform:translateY(-1px); }
+    .choice span { color:var(--gold); margin-right:14px; font:700 13px Arial,sans-serif; }
+    .quizActions { display:flex; justify-content:flex-start; margin-top:18px; }
+    .note { font:12px Arial,sans-serif; color:#aeb6be; margin-top:25px; }
+    .house { font-size:clamp(38px,7vw,59px); margin:5px 0; }
+    .resultEmoji { font-size:55px; margin:16px 0 5px; }
+    .traits { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin:20px 0 5px; }
+    .trait { border:1px solid #786641; border-radius:25px; padding:8px 13px; color:#efcf92; font:13px Arial,sans-serif; }
+    .resultStats { margin-top:28px; text-align:left; }
+    .stat { display:grid; grid-template-columns:110px 1fr 38px; align-items:center; gap:12px; margin-bottom:14px; font:13px Arial,sans-serif; }
+    .bar { background:#303949; height:8px; overflow:hidden; border-radius:10px; }
+    .bar > div { background:#dabb7b; height:100%; border-radius:10px; }
+    .history { margin-top:30px; padding:21px; border:1px solid #4d5866; border-radius:12px; background:#101a27; text-align:left; }
+    .historyHeader { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+    .historyHeader h2 { margin:0; font-size:21px; }
+    .historyList { margin:15px 0 0; padding:0; list-style:none; }
+    .historyList li { display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-top:1px solid #303949; font:14px Arial,sans-serif; color:var(--muted); }
+    .historyList strong { color:var(--cream); }
+    .emptyHistory { margin:14px 0 0; font:14px Arial,sans-serif; color:var(--muted); }
+    [hidden] { display:none !important; }
+    @media(max-width:520px) { .card{padding:30px 19px;} .choice{padding:15px 13px;} .stat{grid-template-columns:91px 1fr 34px;} }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <section id="welcome">
+      <div class="crest">🎩</div>
+      <div class="eyebrow">Hogwarts School of Witchcraft &amp; Wizardry</div>
+      <h1>The <span class="gold">Sorting Hat</span></h1>
+      <p>Bravery. Curiosity. Loyalty. Ambition.<br>Which Hogwarts house is waiting for you?</p>
+      <div class="divider"></div>
+      <p>Answer seven magical questions and discover the house that best matches your choices.</p>
+      <button class="primary" id="startBtn">Begin the Sorting ✦</button>
+      <div class="note">A fan-made personality quiz · No sign-in needed</div>
+    </section>
+
+    <section id="quiz" hidden>
+      <div class="topline"><span id="counter">Question 1 of 7</span><span>Sorting in progress ✦</span></div>
+      <div class="track"><div class="fill" id="progress"></div></div>
+      <div class="eyebrow">The hat asks...</div>
+      <h2 id="questionText"></h2>
+      <div id="answers" class="choices"></div>
+      <div class="quizActions"><button class="secondary" id="backBtn" type="button">← Back</button></div>
+      <div class="note">Choose the answer that feels most like you.</div>
+    </section>
+
+    <section id="result" hidden>
+      <div class="eyebrow">The Sorting Hat has spoken</div>
+      <div class="resultEmoji" id="resultEmoji"></div>
+      <h1>You belong in...</h1>
+      <div class="house gold" id="houseName"></div>
+      <p id="houseDescription"></p>
+      <div class="traits" id="traits"></div>
+      <div class="divider"></div>
+      <div class="eyebrow">Your house alignment</div>
+      <div class="resultStats" id="stats"></div>
+      <button class="primary" id="restartBtn">Try the Sorting Again ↻</button>
+      <div class="history">
+        <div class="historyHeader">
+          <h2>Recent sortings</h2>
+          <button class="secondary" id="clearHistoryBtn" type="button">Clear history</button>
+        </div>
+        <ul class="historyList" id="historyList"></ul>
+        <p class="emptyHistory" id="emptyHistory" hidden>No saved sortings yet.</p>
+      </div>
+      <div class="note">For fun only: this is not an official Hogwarts quiz.</div>
+    </section>
+  </main>
+
+  <script>
+    // JavaScript makes the page interactive.
+    // Each answer awards one point to the house named in its "house" field.
+    const questions = [
+      { text: "You discover a mysterious locked door. What do you do?", options: [
+        { label: "Open it boldly and face what lies beyond.", house: "Gryffindor" },
+        { label: "Study the lock and solve its puzzle.", house: "Ravenclaw" },
+        { label: "Ask friends to explore it together.", house: "Hufflepuff" },
+        { label: "Find out what secrets are worth protecting.", house: "Slytherin" }
+      ]},
+      { text: "Which quality do you admire most in a friend?", options: [
+        { label: "Courage, even when things are scary.", house: "Gryffindor" },
+        { label: "Original ideas and a curious mind.", house: "Ravenclaw" },
+        { label: "Kindness and sticking by my side.", house: "Hufflepuff" },
+        { label: "Determination to achieve big goals.", house: "Slytherin" }
+      ]},
+      { text: "Pick a magical school activity.", options: [
+        { label: "Competing in a daring broom race.", house: "Gryffindor" },
+        { label: "Decoding an ancient spellbook.", house: "Ravenclaw" },
+        { label: "Caring for magical creatures.", house: "Hufflepuff" },
+        { label: "Mastering an advanced potion.", house: "Slytherin" }
+      ]},
+      { text: "A classmate is being treated unfairly. You...", options: [
+        { label: "Speak up immediately.", house: "Gryffindor" },
+        { label: "Gather facts to make a strong case.", house: "Ravenclaw" },
+        { label: "Stay with them and offer support.", house: "Hufflepuff" },
+        { label: "Create a clever plan to change the situation.", house: "Slytherin" }
+      ]},
+      { text: "Which magical gift would you choose?", options: [
+        { label: "A shield to protect those in danger.", house: "Gryffindor" },
+        { label: "A book that answers any question.", house: "Ravenclaw" },
+        { label: "A charm that helps others feel welcome.", house: "Hufflepuff" },
+        { label: "A map that reveals hidden opportunities.", house: "Slytherin" }
+      ]},
+      { text: "How do you approach a challenging goal?", options: [
+        { label: "Take the leap and learn by doing.", house: "Gryffindor" },
+        { label: "Research and consider every possibility.", house: "Ravenclaw" },
+        { label: "Work steadily and help my team succeed.", house: "Hufflepuff" },
+        { label: "Build a strategy and keep pushing forward.", house: "Slytherin" }
+      ]},
+      { text: "What would you hope Hogwarts remembers about you?", options: [
+        { label: "I stood up for what was right.", house: "Gryffindor" },
+        { label: "I discovered something extraordinary.", house: "Ravenclaw" },
+        { label: "I made everyone feel they belonged.", house: "Hufflepuff" },
+        { label: "I made a lasting impact.", house: "Slytherin" }
+      ]}
+    ];
+
+    const houses = {
+      Gryffindor: { emoji:"🦁", description:"Bold and brave! You lead with courage and stand up for what matters.", traits:["Bravery", "Daring", "Determination"] },
+      Ravenclaw: { emoji:"🦅", description:"Thoughtful and imaginative! You love learning and finding new perspectives.", traits:["Wisdom", "Curiosity", "Creativity"] },
+      Hufflepuff: { emoji:"🦡", description:"Warm and dependable! You believe in fairness, hard work, and friendship.", traits:["Loyalty", "Patience", "Kindness"] },
+      Slytherin: { emoji:"🐍", description:"Resourceful and ambitious! You use strategy and persistence to reach your goals.", traits:["Ambition", "Cunning", "Resourcefulness"] }
+    };
+
+    // App state: current question index and current house scores.
+    let currentQuestion = 0;
+    let scores = { Gryffindor:0, Ravenclaw:0, Hufflepuff:0, Slytherin:0 };
+    let answerHistory = [];
+    const historyKey = "hogwartsSortingHistory";
+
+    // Show exactly one screen at a time.
+    function showScreen(screenId) {
+      for (const id of ["welcome", "quiz", "result"]) {
+        document.getElementById(id).hidden = id !== screenId;
+      }
+    }
+
+    function startQuiz() {
+      currentQuestion = 0;
+      scores = { Gryffindor:0, Ravenclaw:0, Hufflepuff:0, Slytherin:0 };
+      answerHistory = [];
+      showScreen("quiz");
+      showQuestion();
+    }
+
+    function showQuestion() {
+      const question = questions[currentQuestion];
+      document.getElementById("counter").textContent = `Question ${currentQuestion + 1} of ${questions.length}`;
+      document.getElementById("progress").style.width = `${(currentQuestion / questions.length) * 100}%`;
+      document.getElementById("backBtn").disabled = currentQuestion === 0;
+      document.getElementById("questionText").textContent = question.text;
+      const answers = document.getElementById("answers");
+      answers.replaceChildren(); // Remove old buttons before adding the new ones.
+
+      question.options.forEach((option, index) => {
+        const button = document.createElement("button");
+        button.className = "choice";
+        const letter = document.createElement("span");
+        letter.textContent = String.fromCharCode(65 + index); // A, B, C, D
+        button.append(letter, document.createTextNode(option.label));
+        button.addEventListener("click", () => chooseAnswer(option.house));
+        answers.appendChild(button);
+      });
+    }
+
+    function chooseAnswer(house) {
+      scores[house] += 1; // Award one point to the chosen house.
+      answerHistory.push(house); // Remember the answer so Back can undo its point.
+      currentQuestion += 1;
+      if (currentQuestion < questions.length) showQuestion();
+      else showResult();
+    }
+
+    function goBack() {
+      if (currentQuestion === 0) return;
+      currentQuestion -= 1;
+      const previousHouse = answerHistory.pop();
+      scores[previousHouse] -= 1;
+      showQuestion();
+    }
+
+    function getHistory() {
+      try {
+        return JSON.parse(localStorage.getItem(historyKey)) || [];
+      } catch (error) {
+        return [];
+      }
+    }
+
+    function saveResult(house) {
+      const history = getHistory();
+      history.unshift({ house, date: new Date().toLocaleDateString() });
+      localStorage.setItem(historyKey, JSON.stringify(history.slice(0, 5)));
+    }
+
+    function renderHistory() {
+      const history = getHistory();
+      const list = document.getElementById("historyList");
+      const empty = document.getElementById("emptyHistory");
+      list.replaceChildren();
+      empty.hidden = history.length > 0;
+      document.getElementById("clearHistoryBtn").disabled = history.length === 0;
+      history.forEach(entry => {
+        const item = document.createElement("li");
+        const house = document.createElement("strong");
+        house.textContent = `${houses[entry.house]?.emoji || "✦"} ${entry.house}`;
+        const date = document.createElement("span");
+        date.textContent = entry.date;
+        item.append(house, date);
+        list.appendChild(item);
+      });
+    }
+
+    function clearHistory() {
+      localStorage.removeItem(historyKey);
+      renderHistory();
+    }
+
+    function showResult() {
+      // If scores tie, the winner is the first tied house in this list.
+      const winner = Object.keys(scores).reduce((best, house) => scores[house] > scores[best] ? house : best);
+      document.getElementById("resultEmoji").textContent = houses[winner].emoji;
+      document.getElementById("houseName").textContent = winner;
+      document.getElementById("houseDescription").textContent = houses[winner].description;
+      const traits = document.getElementById("traits");
+      traits.replaceChildren();
+      houses[winner].traits.forEach(trait => {
+        const tag = document.createElement("span"); tag.className = "trait"; tag.textContent = trait; traits.appendChild(tag);
+      });
+      const stats = document.getElementById("stats");
+      stats.replaceChildren();
+      Object.entries(scores).forEach(([house, points]) => {
+        const row = document.createElement("div"); row.className = "stat";
+        const name = document.createElement("span"); name.textContent = house;
+        const bar = document.createElement("div"); bar.className = "bar";
+        const fill = document.createElement("div"); fill.style.width = `${(points / questions.length) * 100}%`; bar.appendChild(fill);
+        const count = document.createElement("span"); count.textContent = `${points}/7`;
+        row.append(name, bar, count); stats.appendChild(row);
+      });
+      saveResult(winner);
+      renderHistory();
+      showScreen("result");
+    }
+
+    document.getElementById("startBtn").addEventListener("click", startQuiz);
+    document.getElementById("restartBtn").addEventListener("click", startQuiz);
+    document.getElementById("backBtn").addEventListener("click", goBack);
+    document.getElementById("clearHistoryBtn").addEventListener("click", clearHistory);
+  </script>
+</body>
+</html>
